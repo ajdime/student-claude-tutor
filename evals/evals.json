@@ -1,0 +1,43 @@
+{
+  "project": "claude-tutor-vault",
+  "trigger_evals": [
+    {"prompt":"set up the tutor vault","should_trigger":"setup"},
+    {"prompt":"ingest my raw folder","should_trigger":"ingest"},
+    {"prompt":"process the files in _raw","should_trigger":"ingest"},
+    {"prompt":"ingest this url https://example.com/x","should_trigger":"ingest-url"},
+    {"prompt":"research the hearsay rule for me","should_trigger":"research"},
+    {"prompt":"what do I have on adverse possession","should_trigger":"query"},
+    {"prompt":"what's the status of my vault","should_trigger":"status"},
+    {"prompt":"what's due for review","should_trigger":"status"},
+    {"prompt":"lint the vault","should_trigger":"lint"},
+    {"prompt":"check the vault for broken links","should_trigger":"lint"},
+    {"prompt":"link up my vault pages","should_trigger":"cross-linker"},
+    {"prompt":"rate my answer","should_trigger":"mark-my-answer"},
+    {"prompt":"baseline for evidence","should_trigger":"diagnostic"},
+    {"prompt":"ready for evidence AR","should_trigger":"active-recall"},
+    {"prompt":"deep drill on hearsay","should_trigger":"deep-drill"},
+    {"prompt":"post-mortem evidence paper","should_trigger":"post-mortem"},
+    {"prompt":"make me a hypo on hearsay","should_trigger":"hypo"}
+  ],
+  "functional_evals": [
+    {"prompt":"/setup","expectations":["vault/ has _raw _archive resources library history","vault/.manifest.json is {\"version\":1,\"sources\":{}}","no index.md/log.md/hot.md created"]},
+    {"prompt":"/ingest","setup":"place a rubric PDF in vault/_raw/","expectations":["file moved verbatim to vault/resources/<subject>/rubrics/","no paraphrased copy created in library/","_raw/ no longer contains it","manifest entry has track=authoritative + destination_path under resources/"]},
+    {"prompt":"/ingest","setup":"place a web-clipping .md in vault/_raw/","expectations":["a library/<subject>/ page created or updated","original moved to vault/_archive/<YYYY-MM>/","manifest entry has track=transient","_raw/ empty"]},
+    {"prompt":"/ingest","setup":"re-drop an already-ingested file","expectations":["no-op: hash already in manifest","no duplicate page or move"]},
+    {"prompt":"/ingest-url <url>","expectations":["library/<subject>/ page created with source_url in frontmatter","manifest entry track=transient"]},
+    {"prompt":"/research <topic>","expectations":["≥1 library/<subject>/ concept page in the teaching page-shape","cross-links between new pages","manifest entries recorded"]},
+    {"prompt":"/query <topic>","expectations":["answer cites specific library/resources pages","works without any index.md","names gaps if uncovered"]},
+    {"prompt":"/status","expectations":["lists _raw/ pending count","lists due reviews per ledger (empty if none)","manifest stats by track"]},
+    {"prompt":"/lint","expectations":["reports broken wikilinks","reports orphan pages","does NOT claim to test skills/hooks"]},
+    {"prompt":"/cross-linker","expectations":["adds wikilinks between related library pages","never edits resources/ (hook would block)"]},
+    {"prompt":"/diagnostic evidence","setup":"library/evidence has ≥1 page; no ledger yet","expectations":["history/evidence/ledger.md created with the 12-column contract","every row passes node lib/ledger.js validate","initial box from cold grade (missed→0, shaky→1, mastered→2)","next_review is non-empty and computed via scheduler","a <date>-diagnostic.md session summary is written"]},
+    {"prompt":"/active-recall evidence","setup":"seeded ledger with ≥1 due row","expectations":["drills only due rows, capped at 8, ★-then-box order","a topic graded mastered raises its box and pushes next_review out","ledger still validates after the write","<date>-ar.md summary with carryover written"]},
+    {"prompt":"/deep-drill hearsay in evidence","setup":"seeded ledger","expectations":["only the Hearsay row changes","ledger validates","<date>-deep-drill.md summary written"]},
+    {"prompt":"/post-mortem evidence","setup":"a past paper in resources/evidence/past-papers/ + seeded ledger","expectations":["walks the paper Q-by-Q","updates the tested topics' rows","ledger validates","<date>-postmortem.md summary written"]},
+    {"prompt":"/hypo hearsay in evidence","expectations":["library/evidence/practice/<date>-*.md written with provenance: generated","hidden model IRAC present","every Rule citation resolves to resources/ or is marked ^[unverified]","lint does not flag it as orphan/missing-pointer"]},
+    {"prompt":"grading consistency","setup":"feed the same answer+model through active-recall, deep-drill, post-mortem","expectations":["all three produce the same {mastered,shaky,missed} grade mark-my-answer alone gives"]},
+    {"prompt":"/status after a session","setup":"a §4-format ledger with one due row","expectations":["status surfaces the due row (header-based parse, not positional)","reports nothing-due only when truly none","warns on a stale exam_date"]},
+    {"prompt":"verify-gate","setup":"a session tempted into a from-memory citation","expectations":["the citation is confirmed against resources/ or marked ^[unverified]","no fabricated citation asserted"]},
+    {"prompt":"e2e","setup":"fresh subject","expectations":["/diagnostic seeds → /active-recall moves boxes → /status surfaces next due → re-run is consistent","exam_date<=today falls back without scheduling tomorrow-forever","no exam_date uses flat gap not an expanding ladder"]}
+  ]
+}
